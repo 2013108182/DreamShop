@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>달빛 상점: 열흘의 기록</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700&family=Noto+Sans+KR:wght@300;400;500&display=swap" rel="stylesheet">
+  
+  <style>
+    body { font-family: 'Noto Sans KR', sans-serif; background-color: #0f111a; margin: 0; padding: 0; overflow: hidden; }
+    .font-serif { font-family: 'Nanum Myeongjo', serif; }
+    .hide-scrollbar::-webkit-scrollbar { display: none; }
+    .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-fade-in { animation: fadeIn 0.4s ease-out forwards; }
+  </style>
+
+  <!-- React & Lucide Icons Import Map -->
+  <script type="importmap">
+    {
+      "imports": {
+        "react": "https://esm.sh/react@18.2.0",
+        "react-dom/client": "https://esm.sh/react-dom@18.2.0/client",
+        "lucide-react": "https://esm.sh/lucide-react@0.292.0"
+      }
+    }
+  </script>
+  
+  <!-- Babel for in-browser JSX transpilation -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel" data-type="module">
+    import React, { useState, useEffect } from 'react';
+    import { createRoot } from 'react-dom/client';
+    import { Moon, Sparkles, FileText, Wind, ScrollText, ChevronRight, ArrowLeft, Award, Lock, DoorOpen } from 'lucide-react';
+
+    // --- 시스템 데이터 ---
+    const ALL_DREAMS = [
+      { id: 'd_y1', maker: '야스눔라', unlockRep: 0, name: '언어가 닿지 않는 오후 3시', genre: '타인의 삶', cost: 15, effect: '무조건적인 애정, 이성의 소거', desc: '인간의 복잡한 논리와 언어가 증발한 자리. 오직 누군가를 향한 맹목적인 기다림과 꼬리 치는 설렘만이 남는 무해한 시간입니다.' },
+      { id: 'd_n1', maker: '니콜라스', unlockRep: 0, name: '발밑으로 부서지는 모래성', genre: '악몽(극복)', cost: 20, effect: '압도적 해방감, 통제력 회복', desc: '세상을 뒤덮을 만큼 거대한 그림자가 되어 내려다봅니다. 나를 짓누르던 거대한 장벽들이 사실은 발끝으로도 쉽게 뭉개지는 모래알이었음을 깨닫습니다.' },
+      { id: 'd_c1', maker: '아가냽 코코', unlockRep: 15, name: '심박음이 유일한 나침반이던 공간', genre: '추억', cost: 35, effect: '열망의 회복, 타인의 시선 차단', desc: '날 선 평가가 존재하지 않는 진공의 무대. 오직 귓가에 울리는 심장 소리에 맞춰 몸을 내던지던 최초의 투명한 열망으로 돌아갑니다.' },
+      { id: 'd_y2', maker: '야스눔라', unlockRep: 25, name: '수백 년의 침묵을 삼킨 뿌리', genre: '타인의 삶', cost: 40, effect: '감정의 비워냄, 완벽한 정지', desc: '아무 생각도, 흔들림도 없는 거대한 고목이 됩니다. 수백 번의 계절을 묵묵히 견뎌낸 나무의 시선으로 메마르고 평온한 감각을 체험합니다.' },
+      { id: 'd_c2', maker: '아가냽 코코', unlockRep: 35, name: '태초의 양수, 가장 완벽한 요람', genre: '추억', cost: 45, effect: '원초적 안정감, 두려움의 소멸', desc: '세상의 모든 위협이 차단된 채, 우주에서 가장 안전한 심장 소리를 자장가 삼아 스르륵 잠에 빠져드는 아득한 기억입니다.' },
+      { id: 'd_d1', maker: '달러구트', unlockRep: 50, name: '별의 궤적을 잇는 관찰자', genre: '지혜', cost: 55, effect: '거시적 관점, 자아의 객관화', desc: '아득한 우주의 먼지가 되어 수십억 년의 시간을 관조합니다. 나의 번뇌가 우주 속에선 얼마나 작고 반짝이는 찰나인지 깨닫게 됩니다.' },
+      { id: 'd_m1', maker: '막심', unlockRep: 65, name: '바람의 등을 타고 넘는 절벽', genre: '비행', cost: 70, effect: '두려움 극복, 한계 돌파', desc: '아찔한 낭떠러지를 향해 몸을 던지는 순간, 추락이 아닌 상승을 경험합니다. 나를 옭아매던 모든 사슬이 끊어지는 짜릿한 비상입니다.' },
+      { id: 'd_d2', maker: '달러구트', unlockRep: 85, name: '침묵을 지휘하는 손끝', genre: '지혜', cost: 85, effect: '완벽한 질서, 혼돈의 잠재움', desc: '제멋대로 날뛰던 불협화음들이 내 손짓 한 번에 일제히 숨을 죽입니다. 완벽한 통제력 아래에서 세상이 아름다운 하모니로 정렬됩니다.' },
+      { id: 'd_m2', maker: '막심', unlockRep: 100, name: '발자국이 남지 않는 솜사탕 언덕', genre: '비행', cost: 100, effect: '책임의 탈각, 극도의 홀가분함', desc: '어떤 무게도, 흔적도 남지 않는 길을 걷습니다. 내일의 걱정이라는 중력을 완전히 벗어던지고 투명한 깃털처럼 떠오릅니다.' },
+      { id: 'd_z1', maker: '도제', unlockRep: 120, name: '그리움이 닿은 낯선 정거장', genre: '예지몽', cost: 130, effect: '상실감 위로, 옅은 설렘', desc: '어느 맑은 날, 길을 걷다 그토록 보고 싶었던 누군가와 거짓말처럼 마주쳐 무해하고 따뜻한 눈인사를 나누는 미래의 파편입니다.' },
+      { id: 'd_z2', maker: '도제', unlockRep: 140, name: '아직 쓰이지 않은 백지 위의 첫 문장', genre: '예지몽', cost: 150, effect: '미래에 대한 기대, 벅찬 예감', desc: '모든 것이 지워지고 다시 시작되는 새하얀 공간. 눈앞에 펼쳐질 눈부신 내일의 단서를 발견하며 가슴 벅찬 기대감을 채웁니다.' }
+    ];
+
+    const CUSTOMERS = [
+      { // Day 1
+        name: '서지수', age: 29, occupation: '프리랜서 디자이너',
+        sleepState: { type: '불규칙한 수면', stressLevel: '높음', desc: '상실감으로 인해 얕은 수면을 전전합니다.' },
+        recentMemory: ['빈 목줄', '차갑게 식어가던 작은 체온', '현관문을 바라보는 습관'],
+        deepConcern: '15년을 함께한 강아지가 어제 무지개 다리를 건넜어. 부족한 주인이었던 것 같아 미안해.',
+        dialogues: {
+          start: { speaker: '시스템', text: '딸랑-\n눈가가 붉게 짓무른 여성이 상점 문을 열고 들어옵니다.', next: 'c1' },
+          c1: { speaker: '서지수', text: '저기... 여기 오면, 떠나버린 소중한 존재를 다시 만날 수도 있나요?', next: 'choice1' },
+          choice1: { speaker: 'choice', choices: [
+            { text: '소중한 가족을 잃으셨군요.', next: 'branch_a' },
+            { text: '따뜻한 차를 먼저 내어드린다.', next: 'branch_b' }
+          ]},
+          branch_a: { speaker: '서지수', text: '(눈물을 쏟으며) 네... 15년이나 함께했는데, 어제 떠났어요. 못 해준 것만 생각나서 잠을 잘 수가 없어요.', next: 'merge1' },
+          branch_b: { speaker: '서지수', text: '고맙습니다... 사실 이 차 향기가 우리 강아지 냄새랑 조금 비슷해서... 어제 하늘나라로 갔거든요.', next: 'merge1' },
+          merge1: { speaker: '서지수', text: '그 아이가 날 원망하진 않았을까요? 그 애의 진심을 느낄 수 있다면 마음이 편해질 것 같아요.', isEnd: true }
+        },
+        reviews: {
+          'd_y1': { text: `[완벽한 공감]\n\n"언어가 없는 시선을 경험하고 났더니 알겠더군요. 매일 저를 기다리던 시간이 지루함이 아니라 맹목적인 사랑이었다는 걸요. 한참을 울고 났더니 이제 웃으며 보내줄 수 있을 것 같습니다."`, emotion: 40, rep: 25 },
+          'd_c2': { text: `[희미한 위로]\n\n"강아지가 나오진 않았지만 누군가의 품에 안겨 온기를 느꼈습니다. 덕분에 어젯밤은 너무 춥지 않게 잤어요."`, emotion: 25, rep: 10 },
+          'default': { text: `[뒤척인 밤]\n\n"꿈을 꾸긴 했는데, 여전히 빈 목줄이 생각나서 중간에 깼습니다. 아직은 시간이 필요한가 봐요."`, emotion: 15, rep: 5 }
+        }
+      },
+      { // Day 2
+        name: '박진우', age: 34, occupation: '회사원',
+        sleepState: { type: '초긴장 수면', stressLevel: '매우 높음', desc: '분노로 인해 심박수가 떨어지지 않습니다.' },
+        recentMemory: ['이름이 빠진 기획안', '비열하게 웃던 팀장', '거울 속 초라한 모습'],
+        deepConcern: '반년을 갈아 넣은 내 프로젝트를 팀장이 가로챘어. 대출금 때문에 꾹 참아야 하는 내가 너무 혐오스러워.',
+        dialogues: {
+          start: { speaker: '시스템', text: '딸랑-\n남자가 들어오자마자 깊은 한숨을 내쉬며 넥타이를 거칠게 풉니다.', next: 'c1' },
+          c1: { speaker: '박진우', text: '스트레스 팍 풀리게, 눈앞에 있는 걸 다 때려 부수는 꿈 없습니까?', next: 'choice1' },
+          choice1: { speaker: 'choice', choices: [
+            { text: '무척 화가 나는 일을 겪으셨군요.', next: 'branch_a' },
+            { text: '파괴적인 꿈은 허무할 수 있습니다.', next: 'branch_b' }
+          ]},
+          branch_a: { speaker: '박진우', text: '반년을 바친 성과를 윗놈이 홀랑 훔쳐 갔는데 항의 한 번 못 했습니다. 너무 한심해서 미치겠다고요.', next: 'merge1' },
+          branch_b: { speaker: '박진우', text: '허무하든 말든 상관없습니다! 현실에선 굽신거려야 하는데, 꿈에서조차 찌질하게 굴 순 없잖아요!', next: 'merge1' },
+          merge1: { speaker: '박진우', text: '이 억눌린 억울함을 확실하게 터뜨려버리고, 제가 결코 작지 않다는 걸 느끼고 싶습니다.', isEnd: true }
+        },
+        reviews: {
+          'd_n1': { text: `[폭발적인 카타르시스]\n\n"거인이 되어 모래성 같은 장벽들을 부수는데 속이 뻥 뚫리더군요! 어차피 다 모래알 같은 것들이라 생각하니 현실에서도 주눅 들지 않을 용기가 생겼습니다."`, emotion: 50, rep: 25 },
+          'd_m1': { text: `[뜻밖의 비상]\n\n"다 부수는 대신 절벽에서 날아오르는 꿈을 꿨어요. 치졸하게 화를 내는 대신, 이 좁은 곳을 벗어나 날아오르겠다는 오기가 생기더군요. 이직 준비 시작합니다."`, emotion: 35, rep: 15 },
+          'default': { text: `[잔여하는 분노]\n\n"꿈에서라도 시원하길 바랐는데, 여전히 답답하네요. 오늘 출근길도 지옥 같습니다."`, emotion: 15, rep: 5 }
+        }
+      },
+      { // Day 3
+        name: '정태현', age: 22, occupation: '아이돌 연습생',
+        sleepState: { type: '피로 누적', stressLevel: '높음', desc: '평가에 대한 압박으로 수면의 질이 낮습니다.' },
+        recentMemory: ['월말 평가 최하점', '굳은살 박인 발', '땀방울'],
+        deepConcern: '춤추는 게 제일 즐거웠는데, 이젠 평가받는 기계가 된 것 같아. 왜 시작했는지조차 잊어버렸어.',
+        dialogues: {
+          start: { speaker: '시스템', text: '딸랑-\n어린 청년이 절뚝거리며 걸어와 의자에 쓰러지듯 앉습니다.', next: 'c1' },
+          c1: { speaker: '정태현', text: '하아... 아무 생각도 안 나게 깊이 잠들 수 있게 해주세요. 오늘 또 최하점을 받았거든요.', next: 'choice1' },
+          choice1: { speaker: 'choice', choices: [
+            { text: '음악을 포기하고 싶으신가요?', next: 'branch_a' },
+            { text: '처음 춤을 추기 시작했을 땐 어땠나요?', next: 'branch_b' }
+          ]},
+          branch_a: { speaker: '정태현', text: '아뇨... 청춘을 다 바쳐서 포기할 용기도 없어요. 그냥 숨이 막혀요.', next: 'merge1' },
+          branch_b: { speaker: '정태현', text: '(허공을 보며) 그때는 노래만 나오면 몸이 움직였어요. 평가 같은 건 상관없이 짜릿했는데...', next: 'merge1' },
+          merge1: { speaker: '정태현', text: '누구의 시선도 없이, 오직 즐거워서 춤추던 때의 심장 소리를 다시 듣고 싶습니다.', isEnd: true }
+        },
+        reviews: {
+          'd_c1': { text: `[되찾은 나침반]\n\n"제 심장 소리만 울리던 그 진공의 공간. 누구의 눈치도 보지 않고 몸을 던지던 그 기분을 다시 떠올렸습니다. 저 다시 제대로 해볼 겁니다."`, emotion: 60, rep: 30 },
+          'd_y2': { text: `[침묵 속의 휴식]\n\n"나무가 되어 서 있는 꿈이었어요. 열정이 다시 불타오르진 않았지만, 조급했던 마음은 가라앉았습니다. 조금 쉰 것 같아요."`, emotion: 35, rep: 15 },
+          'default': { text: `[무거운 몸]\n\n"음악만 들어도 토할 것 같은 기분이 아직 남아서 푹 자진 못했네요."`, emotion: 15, rep: 5 }
+        }
+      },
+      { // Day 4
+        name: '오말순', age: 72, occupation: '할머니',
+        sleepState: { type: '조기 각성', stressLevel: '낮음', desc: '오래된 그리움이 얕은 잠을 맴돕니다.' },
+        recentMemory: ['낡은 흑백 사진', '빈 흔도의자', '라디오 옛 노래'],
+        deepConcern: '영감이 떠난 지 20년인데 꿈에 한 번을 안 와. 얼굴이 가물가물해지는 게 제일 두려워.',
+        dialogues: {
+          start: { speaker: '시스템', text: '딸랑-\n백발의 노인이 조심스럽게 문을 열고 들어옵니다.', next: 'c1' },
+          c1: { speaker: '오말순', text: '아이고 늦은 시간에 미안혀. 혹시 떠난 우리 영감 얼굴 한 번만 또렷하게 볼 수 있는 꿈도 있나?', next: 'choice1' },
+          choice1: { speaker: 'choice', choices: [
+            { text: '할아버지께서 많이 그리우신가 봅니다.', next: 'branch_a' },
+            { text: '사진을 보고 주무시면 나오지 않을까요?', next: 'branch_b' }
+          ]},
+          branch_a: { speaker: '오말순', text: '혼자 산 지 20년이라 눈물도 말랐지만, 웃는 얼굴 한 번만 생생하게 보고 싶어서.', next: 'merge1' },
+          branch_b: { speaker: '오말순', text: '사진은 멈춰 있잖아. 날 보고 웃으며 불러주던 그 생생함이 그리운 거야.', next: 'merge1' },
+          merge1: { speaker: '오말순', text: '아주 잠깐 스쳐 지나가도 좋아. 어디 모퉁이에서 우연히 마주치듯 설레보고 싶네.', isEnd: true }
+        },
+        reviews: {
+          'd_z1': { text: `[스쳐간 기적]\n\n"모퉁이를 도는데, 젊은 시절의 영감이 빙그레 웃으며 서 있더라고. 낯선 정거장 같았지만 참 따뜻했어. 이제 편하게 잘 수 있겠어."`, emotion: 70, rep: 30 },
+          'd_d1': { text: `[우주의 시선]\n\n"먼지가 되어 우주를 보는 이상한 꿈이었지만, 20년의 세월도 우주에선 찰나일 거라 생각하니 다시 만날 날이 그리 멀지 않게 느껴졌어."`, emotion: 40, rep: 20 },
+          'default': { text: `[고요한 밤]\n\n"꿈에 영감은 오지 않았지만, 오랜만에 찾아와 얘기 들어준 것만으로도 고맙수다."`, emotion: 20, rep: 5 }
+        }
+      },
+      { // Day 5
+        name: '김현수', age: 18, occupation: '고등학생',
+        sleepState: { type: '위축성 수면', stressLevel: '매우 높음', desc: '방어 기제로 인해 웅크린 채 잡니다.' },
+        recentMemory: ['교무실의 차가운 시선', '믿지 않는 담임', '억울함'],
+        deepConcern: '난 훔치지 않았어! 왜 아무도 내 말을 안 믿지? 세상이 날 바보 취급하는 느낌이야.',
+        dialogues: {
+          start: { speaker: '시스템', text: '딸랑-\n교복이 구겨진 채 씩씩대는 학생이 들어옵니다.', next: 'c1' },
+          c1: { speaker: '김현수', text: '여기, 아무 데나 숨어버리거나 확 떨어져 버리는 그런 꿈 없어요?!', next: 'choice1' },
+          choice1: { speaker: 'choice', choices: [
+            { text: '무슨 억울한 일이라도 있었나요?', next: 'branch_a' },
+            { text: '도망치는 건 해결책이 되지 않아요.', next: 'branch_b' }
+          ]},
+          branch_a: { speaker: '김현수', text: '아무도 제 말을 안 믿어요! 교무실 시험지를 제가 훔쳤대요. 전 근처에도 안 갔는데!', next: 'merge1' },
+          branch_b: { speaker: '김현수', text: '누가 몰라요?! 근데 아무도 내 말을 안 믿어주는데 어떡하라고요!', next: 'merge1' },
+          merge1: { speaker: '김현수', text: '그냥 낭떠러지에 서 있는 기분이에요. 이 추락할 것 같은 두려움을 어떻게든 이겨낼 수 있는 용기가 필요해요.', isEnd: true }
+        },
+        reviews: {
+          'd_m1': { text: `[비상의 쾌감]\n\n"절벽에서 떨어지는 줄 알았는데 날개를 펴고 솟아올랐어요! 날 의심하는 사람들의 시선 따위, 저 아래 구름보다 작다는 걸 알았습니다. 저 떳떳하게 나갈 겁니다."`, emotion: 65, rep: 25 },
+          'd_n1': { text: `[모래성 무너뜨리기]\n\n"저를 의심하던 교무실이 모래알처럼 무너지는 걸 보니 속이 좀 시원했어요. 억울함이 덜해졌습니다."`, emotion: 40, rep: 15 },
+          'default': { text: `[여전한 막막함]\n\n"자고 일어났는데도 여전히 내일 학교 갈 생각이 끔찍하네요."`, emotion: 15, rep: 5 }
+        }
+      },
+      { // Day 6
+        name: '이진아', age: 31, occupation: '간호사',
+        sleepState: { type: '불안정 수면', stressLevel: '높음', desc: '자책감으로 인해 꿈에서도 눈물을 흘립니다.' },
+        recentMemory: ['중환자실의 삐- 소리', '아침에 한 모진 말', '산소 호흡기'],
+        deepConcern: '아침에 엄마랑 싸우고 나갔는데 엄마가 사고를 당했어. 모진 말이 마지막이 되면 어떡하지?',
+        dialogues: {
+          start: { speaker: '시스템', text: '딸랑-\n창백한 얼굴의 여성이 떨리는 목소리로 묻습니다.', next: 'c1' },
+          c1: { speaker: '이진아', text: '시간을 되돌리는 꿈도 파나요? 제발... 오늘 아침으로만 돌아가고 싶어요.', next: 'choice1' },
+          choice1: { speaker: 'choice', choices: [
+            { text: '과거로 가는 꿈은 존재하지 않습니다.', next: 'branch_a' },
+            { text: '무슨 후회되는 일이라도...', next: 'branch_b' }
+          ]},
+          branch_a: { speaker: '이진아', text: '알아요... 그냥 제가 너무 미워서 미쳐버릴 것 같아요. 아침에 홧김에 엄마한테 심한 말을 했는데...', next: 'merge1' },
+          branch_b: { speaker: '이진아', text: '아침에 엄마랑 크게 싸웠는데... 그 직후에 엄마가 교통사고가 났어요. 지금 의식이 없으세요.', next: 'merge1' },
+          merge1: { speaker: '이진아', text: '제발 엄마가 아프지 않았으면 좋겠어요. 세상에서 가장 평온하고 안전한 곳에 계신 거라는 안도감을 받고 싶습니다.', isEnd: true }
+        },
+        reviews: {
+          'd_c2': { text: `[눈물 젖은 온기]\n\n"가장 안전한 요람. 엄마의 양수 속 같은 포근함 속에서 느꼈어요. 엄마는 절 한 번도 미워한 적 없다는 걸요. 울면서 깨어났지만 엄마 손을 잡을 용기가 생겼습니다."`, emotion: 80, rep: 30 },
+          'd_y2': { text: `[침묵 속의 안도]\n\n"수백 년 된 나무가 되는 꿈. 감정이 비워지면서, 엄마도 지금은 고통 없이 깊은 휴식을 취하고 계실 거란 생각이 들어 마음이 놓였습니다."`, emotion: 45, rep: 15 },
+          'default': { text: `[멈추지 않는 눈물]\n\n"눈을 감아도 자꾸 중환자실 기계 소리가 들려서 잠을 거의 못 잤습니다."`, emotion: 20, rep: 5 }
+        }
+      },
+      { // Day 7
+        name: '차민재', age: 40, occupation: '성공한 사업가',
+        sleepState: { type: '수면 무호흡증', stressLevel: '보통', desc: '감정 기복이 평탄하고 무뎌져 있습니다.' },
+        recentMemory: ['고층 빌딩 펜트하우스', '수십 억의 잔고', '아무도 없는 거실'],
+        deepConcern: '목표했던 성공을 다 이뤘어. 그런데 왜 아무것도 느껴지지가 않지? 삶이 텅 빈 사막 같아.',
+        dialogues: {
+          start: { speaker: '시스템', text: '딸랑-\n비싼 수트를 입은 남자가 주변을 무심하게 훑어봅니다.', next: 'c1' },
+          c1: { speaker: '차민재', text: '돈은 얼마든 줄 테니, 가장 비싸고 자극적인 꿈을 주십시오.', next: 'choice1' },
+          choice1: { speaker: 'choice', choices: [
+            { text: '목표를 잃고 허무해지셨군요.', next: 'branch_a' },
+            { text: '돈으로 완벽한 꿈을 살 수는 없습니다.', next: 'branch_b' }
+          ]},
+          branch_a: { speaker: '차민재', text: '산 정상에 올랐는데, 이제 어디로 가야 할지 모르겠어요. 모든 게 무감각합니다.', next: 'merge1' },
+          branch_b: { speaker: '차민재', text: '(피식 웃으며) 돈으로 안 되는 게 있긴 하더군요. 이 지독한 공허함 말입니다.', next: 'merge1' },
+          merge1: { speaker: '차민재', text: '제 엉킨 머릿속을 차분히 객관화하고, 삶의 의미를 다시 찾을 수 있는 철학적인 영감이 필요합니다.', isEnd: true }
+        },
+        reviews: {
+          'd_d1': { text: `[우주적 관조]\n\n"먼지가 되어 우주를 보는 동안, 내가 이룬 성공도 우주에선 찰나의 먼지임을 깨달았습니다. 역설적이게도 그 허무함이 저를 다시 숨 쉬게 하더군요. 다시 뛸 수 있을 것 같습니다."`, emotion: 70, rep: 25 },
+          'd_d2': { text: `[질서 속의 안정]\n\n"모든 것을 완벽하게 통제하는 오케스트라 지휘자가 되어보니, 제 인생의 다음 악장을 어떻게 지휘할지 조금 감이 잡혔습니다."`, emotion: 45, rep: 15 },
+          'default': { text: `[여전한 사막]\n\n"화려한 꿈이었지만 깨고 나니 펜트하우스의 공허함은 그대로군요. 아쉽습니다."`, emotion: 20, rep: 5 }
+        }
+      },
+      { // Day 8
+        name: '한지유', age: 24, occupation: '오늘 퇴사자',
+        sleepState: { type: '설렘과 각성 혼재', stressLevel: '보통', desc: '새로운 시작에 대한 기대로 잠들지 못합니다.' },
+        recentMemory: ['사직서', '가벼워진 발걸음', '텅 빈 잔고'],
+        deepConcern: '회사를 그만둬서 후련한데... 내일부터 뭐 먹고살지? 나 잘한 거 맞겠지?',
+        dialogues: {
+          start: { speaker: '시스템', text: '딸랑-\n한 여성이 들뜬 표정으로 문을 열고 들어옵니다.', next: 'c1' },
+          c1: { speaker: '한지유', text: '사장님! 저 오늘 퇴사했어요!!! 세상이 다 아름다워 보여요!!', next: 'choice1' },
+          choice1: { speaker: 'choice', choices: [
+            { text: '퇴사 축하합니다! 새로운 시작을 응원해요.', next: 'branch_a' },
+            { text: '현실적인 걱정이 앞서기도 하겠군요.', next: 'branch_b' }
+          ]},
+          branch_a: { speaker: '한지유', text: '맞아요! 어떻게든 되겠죠! 그 지옥도 버텼는데 까짓것 뭐든 못하겠어요?', next: 'merge1' },
+          branch_b: { speaker: '한지유', text: '네... 솔직히 통장 보면 숨이 막혀요. 그래도 일단 오늘만이라도 이 자유를 만끽하고 싶어요.', next: 'merge1' },
+          merge1: { speaker: '한지유', text: '오늘 밤은 어떤 책임감도 없이, 중력을 벗어던지고 완벽하게 홀가분해지고 싶습니다!', isEnd: true }
+        },
+        reviews: {
+          'd_m2': { text: `[궁극의 홀가분함]\n\n"발자국도 남지 않는 솜사탕 구름 위를 뛰노는 꿈! 내일 일은 내일 생각하려고요. 지금은 이 깃털 같은 해방감을 즐기렵니다!"`, emotion: 85, rep: 30 },
+          'd_z2': { text: `[희망찬 백지]\n\n"백지 위에 제멋대로 글을 쓰는 꿈이었는데, 제 앞날이 두려운 공백이 아니라 자유로운 스케치북이란 걸 깨달았어요."`, emotion: 50, rep: 15 },
+          'default': { text: `[현실 자각 타임]\n\n"자면서도 자꾸 대출금이랑 월세 생각이 나서 뒤척였습니다. 내일부터 이력서 써야겠어요."`, emotion: 25, rep: 5 }
+        }
+      },
+      { // Day 9
+        name: '윤설아', age: 27, occupation: '예비신부',
+        sleepState: { type: '얕은 수면', stressLevel: '보통', desc: '기대감과 두려움이 혼재되어 있습니다.' },
+        recentMemory: ['청첩장', '새 집의 빈 방', '웨딩드레스'],
+        deepConcern: '내일이 결혼식이야. "나"라는 사람이 사라지고 누구의 아내로만 남게 될까 봐 갑자기 무서워.',
+        dialogues: {
+          start: { speaker: '시스템', text: '딸랑-\n수줍은 미소를 지은 여성이 들어오지만 손끝이 떨리고 있습니다.', next: 'c1' },
+          c1: { speaker: '윤설아', text: '내일이 제 결혼식인데... 눈을 감으면 심장이 쿵쿵 뛰어서 잠이 안 와요.', next: 'choice1' },
+          choice1: { speaker: 'choice', choices: [
+            { text: '결혼 축하드립니다! 많이 설레시나 봐요.', next: 'branch_a' },
+            { text: '설렘 이면에 불안함도 있으시군요.', next: 'branch_b' }
+          ]},
+          branch_a: { speaker: '윤설아', text: '네, 너무 행복한데... 이상하게 내일이 오는 게 조금 무섭기도 해요. 제가 변해버릴 것 같아서요.', next: 'merge1' },
+          branch_b: { speaker: '윤설아', text: '맞아요. 가족이 되는 건 행복하지만, 익숙했던 제 삶이 통째로 바뀌는 기분이라 두려워요.', next: 'merge1' },
+          merge1: { speaker: '윤설아', text: '다가올 새로운 시작이 무섭지 않게... 앞으로 쓰여질 긍정적이고 벅찬 미래를 보여주시겠어요?', isEnd: true }
+        },
+        reviews: {
+          'd_z2': { text: `[벅찬 새출발]\n\n"아직 쓰이지 않은 백지. 그 공백이 저를 잃는 게 아니라, 둘이서 함께 그려갈 새로운 스케치북이란 걸 알았습니다. 덕분에 오늘 예쁘게 식장 들어갑니다!"`, emotion: 90, rep: 35 },
+          'd_c2': { text: `[태초의 평온]\n\n"엄마 품에 안기는 기억을 꾸며 펑펑 울었어요. 결혼해도 난 여전히 엄마 딸이라는 생각에 묘한 안도감이 들었습니다."`, emotion: 55, rep: 20 },
+          'default': { text: `[뒤숭숭한 밤]\n\n"눈을 감아도 계속 결혼식 입장하는 상상만 들어서 거의 뜬눈으로 밤을 새웠네요."`, emotion: 25, rep: 10 }
+        }
+      },
+      { // Day 10
+        name: '백도윤', age: 45, occupation: '파산 직전의 대표',
+        sleepState: { type: '초긴장 수면', stressLevel: '최고치', desc: '극도의 압박감에 짓눌려 있습니다.' },
+        recentMemory: ['직원들의 불안한 눈빛', '압류 딱지', '통지서'],
+        deepConcern: '수십 명의 생계가 달렸는데 회사가 곧 넘어간다. 이 혼돈 속에서 벗어나고 싶다.',
+        dialogues: {
+          start: { speaker: '시스템', text: '딸랑-\n초췌한 몰골의 남자가 비틀거리며 들어와 의자에 기대 눕습니다.', next: 'c1' },
+          c1: { speaker: '백도윤', text: '...아무것도 듣고 싶지 않습니다. 모든 게 통제를 벗어나 무너지는 소리뿐입니다.', next: 'choice1' },
+          choice1: { speaker: 'choice', choices: [
+            { text: '책임감이 어깨를 짓누르고 있군요.', next: 'branch_a' },
+            { text: '모든 혼돈을 잠재울 조각이 있습니다.', next: 'branch_b' }
+          ]},
+          branch_a: { speaker: '백도윤', text: '...네. 하지만 이제 제 손을 완전히 떠났습니다. 저는 철저히 실패했어요.', next: 'merge1' },
+          branch_b: { speaker: '백도윤', text: '조각이라... 맞습니다. 꿈에서라도 제 뜻대로 움직이는 질서정연한 곳으로 도망치고 싶군요.', next: 'merge1' },
+          merge1: { speaker: '백도윤', text: '제발 이 끔찍한 불협화음을 잠재우고, 완벽하게 통제된 질서와 조화를 느끼게 해주십시오.', isEnd: true }
+        },
+        reviews: {
+          'd_d2': { text: `[완벽한 질서의 회복]\n\n"모든 불협화음이 제 손끝에서 조화로운 선율로 바뀌는 기적을 보았습니다. 파산은 막을 수 없겠지만, 이 혼돈을 제 손으로 아름답게 마무리할 용기가 생겼습니다. 감사합니다."`, emotion: 120, rep: 40 },
+          'd_d1': { text: `[먼지가 된 관조]\n\n"회사가 무너지는 게 우주 끝나는 일은 아니더군요. 거시적으로 바라보니 숨통이 조금 트였습니다. 다시 바닥부터 시작할 수 있을 것 같습니다."`, emotion: 75, rep: 20 },
+          'default': { text: `[가시지 않는 굉음]\n\n"자면서도 빚쟁이들이 문 두드리는 소리가 들리는 듯했습니다. 끔찍한 밤이었습니다."`, emotion: 25, rep: 5 }
+        }
+      }
+    ];
+
+    function App() {
+      const [day, setDay] = useState(1);
+      const [emotions, setEmotions] = useState(100); 
+      const [reputation, setReputation] = useState(0); 
+      const [inventory, setInventory] = useState([]);
+      
+      const [scene, setScene] = useState('intro'); 
+      const [currentNodeId, setCurrentNodeId] = useState('start');
+      const [resultData, setResultData] = useState(null);
+
+      const currentCustomer = CUSTOMERS[(day - 1) % CUSTOMERS.length];
+      const sortedDreams = [...ALL_DREAMS].sort((a, b) => a.unlockRep - b.unlockRep);
+
+      const goScene = (targetScene) => {
+        setScene(targetScene);
+        if (targetScene === 'dialogue') {
+          setCurrentNodeId('start');
+        }
+      };
+
+      const buyDream = (dream) => {
+        if (emotions >= dream.cost && !inventory.find(d => d.id === dream.id)) {
+          setEmotions(prev => prev - dream.cost);
+          setInventory(prev => [...prev, dream]);
+        }
+      };
+
+      const handleDialogueClick = (nextLine) => {
+        if (nextLine === 'end' || !currentCustomer.dialogues[nextLine]) {
+          goScene('selection');
+        } else {
+          setCurrentNodeId(nextLine);
+        }
+      };
+
+      const selectDream = (dream) => {
+        const reviewObj = currentCustomer.reviews[dream.id] || currentCustomer.reviews['default'];
+        setResultData({ 
+          dream, 
+          reviewText: reviewObj.text, 
+          emotionReward: reviewObj.emotion, 
+          repReward: reviewObj.rep 
+        });
+        setInventory(prev => prev.filter(d => d.id !== dream.id));
+        goScene('sleeping');
+      };
+
+      const proceedNextDay = () => {
+        setEmotions(prev => prev + resultData.emotionReward);
+        setReputation(prev => prev + resultData.repReward);
+        
+        if (day >= 10) {
+          goScene('ending');
+        } else {
+          setDay(prev => prev + 1);
+          goScene('preparation'); 
+        }
+      };
+
+      const TopStatus = () => (
+        <div className="absolute top-4 right-4 flex space-x-2 z-20">
+          <div className="flex items-center bg-[#151726]/80 px-3 py-1.5 rounded-full border border-amber-500/30 backdrop-blur-md">
+            <Sparkles size={14} className="text-amber-300 mr-1.5" />
+            <span className="font-mono text-amber-100/90 text-sm">{emotions}</span>
+          </div>
+          <div className="flex items-center bg-[#151726]/80 px-3 py-1.5 rounded-full border border-indigo-500/30 backdrop-blur-md">
+            <Award size={14} className="text-indigo-300 mr-1.5" />
+            <span className="font-mono text-indigo-100/90 text-sm">{reputation}</span>
+          </div>
+        </div>
+      );
+
+      const SceneIntro = () => (
+        <div className="flex flex-col h-full items-center justify-center p-8 relative z-10 animate-fade-in text-center">
+          <div className="mb-12 relative">
+            <div className="w-40 h-40 rounded-full bg-gradient-to-br from-indigo-200 to-amber-100 opacity-90 shadow-[0_0_80px_rgba(251,191,36,0.3)] blur-[2px] mx-auto mb-8 flex items-center justify-center">
+               <Moon size={80} className="text-indigo-900/80" fill="currentColor" />
+            </div>
+            <h1 className="font-serif text-5xl text-indigo-50 tracking-widest drop-shadow-lg mb-4">달빛 상점</h1>
+            <p className="text-sm text-indigo-200/70 tracking-widest font-light">어둠이 내리면 열리는 꿈의 조각들</p>
+          </div>
+          <button 
+            onClick={() => goScene('preparation')}
+            className="px-8 py-3 bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-100 border border-indigo-400/30 rounded-full font-serif tracking-widest transition-all duration-300 animate-pulse shadow-[0_0_20px_rgba(99,102,241,0.2)]"
+          >
+            영업 시작하기
+          </button>
+        </div>
+      );
+
+      const ScenePreparation = () => (
+        <div className="flex flex-col h-full animate-fade-in relative z-10 bg-[#0f111a]">
+          <TopStatus />
+          <div className="p-6 pt-12 pb-4 border-b border-indigo-500/10">
+            <div className="inline-block border border-indigo-500/30 text-indigo-300 px-3 py-1 rounded-full text-[10px] tracking-widest mb-3">DAY {day} / 10</div>
+            <h2 className="font-serif text-2xl text-indigo-100/90">오늘의 고객 차트</h2>
+            <p className="text-xs text-indigo-300/50 mt-1 font-light">사연을 읽고 은유적인 단서들을 조합해 꿈을 준비하세요.</p>
+          </div>
+          <div className="flex-1 overflow-y-auto px-6 pb-24 space-y-6 hide-scrollbar pt-6">
+            <div className="text-center mb-6">
+              <h3 className="text-2xl font-serif text-indigo-50/90 mb-1">{currentCustomer.name} 님</h3>
+              <p className="text-indigo-400/60 text-xs tracking-widest">{currentCustomer.age}세 · {currentCustomer.occupation}</p>
+            </div>
+            <div className="space-y-6">
+              <div className="border-l-2 border-indigo-500/30 pl-4 py-1">
+                <div className="text-[10px] text-indigo-400/50 tracking-widest mb-1">수면 패턴</div>
+                <div className="text-indigo-100/90 font-light text-sm">{currentCustomer.sleepState.type}</div>
+                <div className="text-[11px] text-rose-300/70 mt-1">스트레스: {currentCustomer.sleepState.stressLevel}</div>
+              </div>
+              <div className="border-l-2 border-amber-500/30 pl-4 py-1">
+                <div className="text-[10px] text-amber-400/50 tracking-widest mb-2">무의식의 잔재 (최근 기억)</div>
+                <ul className="space-y-1.5 text-sm text-indigo-100/80 font-light list-disc ml-3 marker:text-indigo-500/50">
+                  {currentCustomer.recentMemory.map((mem, idx) => (
+                    <li key={idx}>{mem}</li>
+                  ))}
+                </ul>
+              </div>
+              <div className="bg-[#1c1e31]/40 p-5 rounded-2xl border border-rose-500/10">
+                <div className="text-[10px] text-rose-400/50 tracking-widest mb-2 flex items-center">
+                  <Wind size={12} className="mr-1.5" /> 심층 고민
+                </div>
+                <p className="text-sm text-rose-100/80 leading-relaxed font-serif italic">
+                  "{currentCustomer.deepConcern}"
+                </p>
+              </div>
+            </div>
+          </div>
+          <div className="absolute bottom-0 left-0 w-full p-6 bg-gradient-to-t from-[#0f111a] via-[#0f111a] to-transparent pt-12">
+            <button 
+              onClick={() => goScene('catalog')}
+              className="w-full flex justify-center items-center bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-100/90 py-4 rounded-xl border border-indigo-400/30 font-serif tracking-widest text-sm transition-all"
+            >
+              <ScrollText size={18} className="mr-2" /> 꿈 카탈로그 열기
+            </button>
+          </div>
+        </div>
+      );
+
+      const SceneCatalog = () => (
+        <div className="flex flex-col h-full animate-fade-in relative z-10">
+          <TopStatus />
+          <div className="p-6 pt-12 pb-2">
+            <h2 className="font-serif text-2xl text-indigo-100/90 tracking-wide">꿈 카탈로그</h2>
+            <p className="text-[11px] text-indigo-300/50 font-light mt-1">상점 명성치에 따라 잠겨있던 꿈들이 해금됩니다.</p>
+          </div>
+          <div className="flex-1 overflow-y-auto px-6 pb-28 mt-2 space-y-4 hide-scrollbar">
+            {sortedDreams.map((dream) => {
+              const isLocked = reputation < dream.unlockRep;
+              if (isLocked) {
+                return (
+                  <div key={dream.id} className="w-full bg-black/30 rounded-xl p-4 border border-white/5 flex flex-col text-center opacity-60">
+                    <div className="text-[10px] text-slate-400 mb-1"><Lock size={10} className="inline mr-1"/> 봉인된 꿈 조각</div>
+                    <div className="text-[10px] text-indigo-400/40">상점 명성 {dream.unlockRep} 달성 시 해금</div>
+                  </div>
+                );
+              }
+              const isOwned = inventory.some(d => d.id === dream.id);
+              return (
+                <div key={dream.id} className="bg-[#151726]/80 rounded-2xl p-5 border border-indigo-500/20 flex flex-col relative backdrop-blur-md">
+                  <div className="flex justify-between items-start mb-2">
+                    <div className="text-[10px] text-rose-300/70 font-medium tracking-widest">{dream.genre}</div>
+                    <div className="text-[10px] text-indigo-400/60 bg-indigo-500/10 px-2 py-0.5 rounded">제작: {dream.maker}</div>
+                  </div>
+                  <div className="font-serif text-lg text-indigo-50/90 mb-2 leading-snug">{dream.name}</div>
+                  <p className="text-[11px] text-indigo-200/50 leading-relaxed font-light mb-3">{dream.desc}</p>
+                  <div className="mt-auto border-t border-indigo-500/10 pt-3 flex justify-between items-center">
+                    <div className="text-[10px] text-amber-200/60">효과: {dream.effect}</div>
+                    <button 
+                      onClick={() => buyDream(dream)}
+                      disabled={isOwned || emotions < dream.cost}
+                      className={`ml-3 px-3 py-1.5 rounded-lg text-xs font-light tracking-wide transition-all shrink-0 ${
+                        isOwned ? 'bg-indigo-500/10 text-indigo-300/50 border border-indigo-500/20' : 
+                        emotions >= dream.cost ? 'bg-amber-500/10 text-amber-200 border border-amber-500/30 hover:bg-amber-500/20' : 'bg-black/20 text-slate-600'
+                      }`}
+                    >
+                      {isOwned ? '보유중' : <>{dream.cost} 입고</>}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <div className="absolute bottom-0 left-0 w-full p-6 bg-gradient-to-t from-[#0f111a] via-[#0f111a] to-transparent">
+            <button 
+              onClick={() => goScene('dialogue')}
+              disabled={inventory.length === 0}
+              className={`w-full flex justify-center items-center py-4 rounded-xl font-serif tracking-widest text-sm transition-all ${
+                inventory.length > 0 
+                  ? 'bg-rose-900/30 border border-rose-500/40 text-rose-100 hover:bg-rose-900/50 shadow-[0_0_15px_rgba(225,29,72,0.2)]' 
+                  : 'bg-black/40 border border-white/5 text-slate-500 opacity-50 cursor-not-allowed'
+              }`}
+            >
+              <DoorOpen size={18} className="mr-2" /> 상점 문 열기 (영업 시작)
+            </button>
+          </div>
+        </div>
+      );
+
+      const SceneDialogue = () => {
+        const node = currentCustomer.dialogues[currentNodeId];
+        if (!node) return null;
+
+        return (
+          <div className="flex flex-col h-full animate-fade-in relative z-10 p-6 pt-12">
+            <div className="text-center mb-8">
+               <span className="font-serif text-lg text-indigo-300/80 tracking-widest border-b border-indigo-500/30 pb-1 px-4">
+                 {node.speaker === 'choice' ? '나의 대답' : node.speaker}
+               </span>
+            </div>
+            <div className="flex-1 flex flex-col justify-center max-w-sm mx-auto w-full mb-10">
+              {node.speaker === 'choice' ? (
+                <div className="space-y-4 animate-fade-in w-full">
+                  {node.choices.map((choice, idx) => (
+                    <button 
+                      key={idx} 
+                      onClick={() => handleDialogueClick(choice.next)}
+                      className="w-full bg-[#1c1e31]/80 hover:bg-[#2a2d43] text-indigo-100/90 p-5 rounded-2xl border border-indigo-400/30 text-[15px] font-light text-left transition-all leading-relaxed backdrop-blur-sm shadow-[0_0_15px_rgba(99,102,241,0.1)]"
+                    >
+                      "{choice.text}"
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <div 
+                  className="cursor-pointer w-full p-6 text-center flex flex-col h-full justify-center group" 
+                  onClick={() => handleDialogueClick(node.isEnd ? 'end' : node.next)}
+                >
+                  <div className={`text-[16px] leading-loose font-light whitespace-pre-wrap ${node.speaker === '시스템' ? 'text-indigo-300/70 italic' : 'text-indigo-50/90'}`}>
+                    {node.text}
+                  </div>
+                  <div className="mt-16 text-indigo-500/40 group-hover:text-indigo-400/80 transition-colors animate-bounce flex flex-col items-center justify-center">
+                    <ChevronRight size={24} className="rotate-90 mb-1" />
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      };
+
+      const SceneSelection = () => (
+        <div className="flex flex-col h-full animate-fade-in relative z-10 p-6 pt-12">
+          <div className="mb-8 text-center">
+            <h2 className="font-serif text-2xl text-indigo-100/90 mb-3">꿈을 처방할 시간입니다.</h2>
+            <div className="text-[11px] text-indigo-400/60 font-light">추상적인 조각들의 의미를 헤아려 손님에게 가장 필요한 꿈을 건네주세요.</div>
+          </div>
+          <div className="flex-1 overflow-y-auto space-y-4 hide-scrollbar pb-12">
+            {inventory.map((dream) => (
+              <button 
+                key={dream.id} onClick={() => selectDream(dream)}
+                className="w-full bg-[#151726]/80 p-5 rounded-2xl border border-indigo-500/20 hover:border-indigo-400/50 transition-all text-left flex flex-col group backdrop-blur-sm"
+              >
+                <div className="flex justify-between items-center mb-2">
+                  <span className="font-serif text-lg text-indigo-100/90 group-hover:text-indigo-50 transition-colors">{dream.name}</span>
+                </div>
+                <span className="text-xs text-indigo-200/50 leading-relaxed font-light mb-3">{dream.desc}</span>
+                <span className="text-[10px] text-rose-300/60 bg-rose-500/10 px-2 py-0.5 rounded w-fit">제작: {dream.maker}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      );
+
+      const SceneSleeping = () => {
+        const [progress, setProgress] = useState(0);
+        useEffect(() => {
+          const duration = 2500;
+          const interval = 50;
+          let elapsed = 0;
+          const timer = setInterval(() => {
+            elapsed += interval;
+            setProgress((elapsed / duration) * 100);
+            if (elapsed >= duration) {
+              clearInterval(timer);
+              goScene('result');
+            }
+          }, interval);
+          return () => clearInterval(timer);
+        }, []);
+        return (
+          <div className="flex flex-col h-full items-center justify-center animate-fade-in relative z-10 bg-[#07080d]">
+            <Moon size={48} className="text-indigo-400/20 mb-8 animate-pulse" />
+            <div className="font-serif text-indigo-200/60 tracking-widest text-sm mb-12">
+              손님이 당신이 건넨 꿈속을 걷고 있습니다...
+            </div>
+            <div className="w-48 h-[1px] bg-indigo-900/30 overflow-hidden relative">
+              <div 
+                className="absolute top-0 left-0 h-full bg-indigo-400/50 transition-all duration-[50ms] ease-linear shadow-[0_0_10px_rgba(129,140,248,0.5)]"
+                style={{ width: `${progress}%` }}
+              />
+            </div>
+          </div>
+        );
+      };
+
+      const SceneResult = () => (
+        <div className="flex flex-col h-full p-6 justify-center animate-fade-in relative z-10">
+          <div className="text-center mb-8">
+            <h2 className="font-serif text-2xl text-indigo-100/90 mb-2">아침에 도착한 편지</h2>
+            <div className="text-[11px] text-indigo-400/50 tracking-widest">처방한 꿈: {resultData.dream.name}</div>
+          </div>
+          <div className="bg-[#151726]/80 backdrop-blur-xl border border-indigo-500/10 rounded-2xl p-6 relative shadow-2xl mb-8">
+            <div className="text-[14px] text-indigo-100/90 leading-loose font-light whitespace-pre-wrap font-serif">
+              {resultData.reviewText}
+            </div>
+          </div>
+          <div className="flex space-x-4 mb-12 animate-fade-in" style={{ animationDelay: '0.5s', animationFillMode: 'both' }}>
+            <div className="flex-1 bg-black/20 p-4 rounded-xl border border-amber-500/10 text-center">
+              <span className="text-[10px] text-amber-400/50 font-light tracking-widest block mb-1">감정 수익</span>
+              <div className="flex items-center text-amber-200/90 font-serif text-xl justify-center">
+                <Sparkles size={14} className="mr-2 opacity-70" /> +{resultData.emotionReward}
+              </div>
+            </div>
+            <div className="flex-1 bg-black/20 p-4 rounded-xl border border-indigo-500/10 text-center">
+              <span className="text-[10px] text-indigo-400/50 font-light tracking-widest block mb-1">상점 명성 획득</span>
+              <div className="flex items-center text-indigo-200/90 font-serif text-xl justify-center">
+                <Award size={14} className="mr-2 opacity-70" /> +{resultData.repReward}
+              </div>
+            </div>
+          </div>
+          <button 
+            onClick={proceedNextDay}
+            className="w-full bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-100/90 py-4 rounded-xl border border-indigo-500/40 font-serif tracking-widest text-sm transition-all shadow-[0_0_15px_rgba(99,102,241,0.1)]"
+          >
+            {day >= CUSTOMERS.length ? '영업 종료하기' : '다음 밤 준비하기'}
+          </button>
+        </div>
+      );
+
+      const SceneEnding = () => (
+        <div className="flex flex-col h-full items-center justify-center p-8 animate-fade-in relative z-10 text-center">
+          <div className="w-32 h-32 rounded-full bg-gradient-to-br from-indigo-300 to-amber-200 opacity-80 shadow-[0_0_60px_rgba(251,191,36,0.3)] blur-[1px] mx-auto mb-8 flex items-center justify-center">
+             <Moon size={60} className="text-indigo-900" fill="currentColor" />
+          </div>
+          <h1 className="font-serif text-3xl text-indigo-100 mb-6">달빛의 끝</h1>
+          <p className="text-[14px] text-indigo-200/70 leading-relaxed font-light mb-12 font-serif">
+            열흘 간의 영업이 무사히 마무리되었습니다.<br/><br/>
+            당신이 건넨 은유적이고 다정한 꿈 조각들은<br/>
+            누군가에겐 잊을 수 없는 위로가 되고,<br/>내일을 살아갈 작은 용기가 되었습니다.<br/><br/>
+            달빛 상점의 문은<br/>누군가의 밤이 또다시 무거워질 때,<br/>소리 없이 다시 열릴 것입니다.
+          </p>
+          <div className="flex space-x-6 text-left bg-black/20 p-6 rounded-2xl border border-white/5 w-full max-w-[280px]">
+            <div className="flex-1 text-center">
+              <div className="text-[10px] text-amber-400/50 mb-1">최종 수집 감정</div>
+              <div className="font-serif text-2xl text-amber-200">{emotions}</div>
+            </div>
+            <div className="w-[1px] bg-white/10"></div>
+            <div className="flex-1 text-center">
+              <div className="text-[10px] text-indigo-400/50 mb-1">최종 상점 명성</div>
+              <div className="font-serif text-2xl text-indigo-200">{reputation}</div>
+            </div>
+          </div>
+        </div>
+      );
+
+      return (
+        <div className="w-full max-w-md mx-auto h-screen bg-[#0f111a] text-indigo-50 flex flex-col font-sans overflow-hidden relative selection:bg-indigo-500/30">
+          <div className="absolute inset-0 bg-[#0a0b10] z-0 pointer-events-none"></div>
+          <div className={`absolute -top-[20%] -left-[20%] w-[140%] h-[140%] bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] ${scene === 'sleeping' ? 'from-indigo-900/10 via-[#0a0b10] to-[#0a0b10]' : 'from-indigo-800/10 via-[#0a0b10] to-[#0a0b10]'} blur-[80px] z-0 transition-all duration-1000 ease-in-out pointer-events-none`}></div>
+          <div className="relative z-10 flex flex-col h-full">
+            <main className="flex-1 overflow-hidden">
+              {scene === 'intro' && <SceneIntro />}
+              {scene === 'preparation' && <ScenePreparation />}
+              {scene === 'catalog' && <SceneCatalog />}
+              {scene === 'dialogue' && <SceneDialogue />}
+              {scene === 'selection' && <SceneSelection />}
+              {scene === 'sleeping' && <SceneSleeping />}
+              {scene === 'result' && <SceneResult />}
+              {scene === 'ending' && <SceneEnding />}
+            </main>
+          </div>
+        </div>
+      );
+    }
+
+    const root = createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
